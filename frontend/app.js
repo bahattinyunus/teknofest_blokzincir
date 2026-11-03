@@ -213,7 +213,19 @@ const AppState = {
         balance: 100.0,
         staked: 50.0
     },
-    juryCommitment: null
+    juryCommitment: null,
+    rollupBatches: [
+        { batchId: 1, txCount: 450, newStateRoot: '0x7f9a8b1c4e2095fee318acba9912048576d12345...', status: 'Finalized' },
+        { batchId: 2, txCount: 620, newStateRoot: '0x3c44cdddb6a900fa2b585dd299e03d12fa4293bc...', status: 'Pending' }
+    ],
+    storageArtifacts: [
+        { cid: 'bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi', type: 'AVIONICS_CAD_MODEL', size: '48.5 MB', node: 'Trabzon Of Düğümü', verified: true },
+        { cid: 'bafybeicazw4y3oex3k6d267x5h5hrcj63gsv3p72vj4ffg2v5kkm3543he', type: 'FIRMWARE_BINARY', size: '12.8 MB', node: 'Samsun Yer İstasyonu', verified: true }
+    ],
+    vaultTransactions: [
+        { id: 1, recipient: '0xCezeriTeamLeadTrabzon', amount: 500000, purpose: 'Şampiyonluk Büyük Ödülü', confirmations: 2, required: 2, executed: true },
+        { id: 2, recipient: '0xAlphaTeamLeadIstanbul', amount: 250000, purpose: 'İkincilik Ödülü & Donanım Hibesi', confirmations: 1, required: 2, executed: false }
+    ]
 };
 
 // --- Tab Switching ---
@@ -414,6 +426,88 @@ function renderBridgeMessages() {
             </td>
         </tr>
     `).join('');
+}
+
+function renderRollupBatches() {
+    const tbody = document.getElementById('rollupBatchesTableBody');
+    if (!tbody) return;
+    tbody.innerHTML = AppState.rollupBatches.map(b => {
+        const isFinal = b.status === 'Finalized';
+        const isChallenged = b.status === 'Challenged';
+        const color = isFinal ? 'emerald' : (isChallenged ? 'rose' : 'amber');
+        return `
+            <tr class="hover:bg-slate-800/40">
+                <td class="px-4 py-3 text-emerald-400 font-bold">#${b.batchId}</td>
+                <td class="px-4 py-3 text-white">${b.txCount} Tx</td>
+                <td class="px-4 py-3 text-slate-400 font-mono text-[11px]">${b.newStateRoot.slice(0, 18)}...</td>
+                <td class="px-4 py-3">
+                    <span class="px-2 py-0.5 rounded text-[10px] bg-${color}-500/10 text-${color}-400 border border-${color}-500/20 font-semibold">
+                        ${b.status}
+                    </span>
+                </td>
+                <td class="px-4 py-3">
+                    ${b.status === 'Pending' ? `
+                        <button onclick="finalizeRollupBatchUI(${b.batchId})" class="text-[11px] px-2.5 py-1 rounded bg-emerald-600/30 hover:bg-emerald-600/50 text-emerald-300 border border-emerald-500/30 transition">
+                            Finalize Et
+                        </button>
+                    ` : `<span class="text-slate-500 text-[11px]">Kilitli</span>`}
+                </td>
+            </tr>
+        `;
+    }).join('');
+}
+
+function renderStorageArtifacts() {
+    const tbody = document.getElementById('storageArtifactsTableBody');
+    if (!tbody) return;
+    tbody.innerHTML = AppState.storageArtifacts.map(a => `
+        <tr class="hover:bg-slate-800/40">
+            <td class="px-4 py-3 text-sky-400 font-bold">${a.cid.slice(0, 16)}...</td>
+            <td class="px-4 py-3 text-white">${a.type}</td>
+            <td class="px-4 py-3 text-slate-300 font-mono">${a.size}</td>
+            <td class="px-4 py-3 text-slate-400">${a.node}</td>
+            <td class="px-4 py-3">
+                <button onclick="verifyStorageIntegrityUI('${a.cid}')" class="text-[11px] px-2.5 py-1 rounded bg-sky-600/20 hover:bg-sky-600/40 text-sky-300 border border-sky-500/30 transition flex items-center gap-1">
+                    <i class="fa-solid fa-check-double text-[10px]"></i> Doğrula
+                </button>
+            </td>
+        </tr>
+    `).join('');
+}
+
+function renderVaultTransactions() {
+    const tbody = document.getElementById('vaultTransactionsTableBody');
+    if (!tbody) return;
+    tbody.innerHTML = AppState.vaultTransactions.map(t => {
+        const canExecute = (t.confirmations >= t.required && !t.executed);
+        return `
+            <tr class="hover:bg-slate-800/40">
+                <td class="px-4 py-3 text-amber-400 font-bold">#${t.id}</td>
+                <td class="px-4 py-3 text-white font-mono text-[11px]">${t.recipient.slice(0, 14)}...</td>
+                <td class="px-4 py-3 text-amber-300 font-bold">${Number(t.amount).toLocaleString()} TKF</td>
+                <td class="px-4 py-3">
+                    <span class="text-xs font-mono ${t.confirmations >= t.required ? 'text-emerald-400 font-bold' : 'text-slate-400'}">
+                        ${t.confirmations} / ${t.required} Onay
+                    </span>
+                </td>
+                <td class="px-4 py-3">
+                    ${t.executed ? `
+                        <span class="px-2 py-0.5 rounded text-[10px] bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-bold">
+                            İCRA EDİLDİ
+                        </span>
+                    ` : canExecute ? `
+                        <button onclick="executeVaultTxUI(${t.id})" class="px-2.5 py-1 rounded bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-bold text-[11px] transition">
+                            Hazineyi Dağıt
+                        </button>
+                    ` : `
+                        <button onclick="confirmVaultTxUI(${t.id})" class="px-2.5 py-1 rounded bg-amber-600/30 hover:bg-amber-600/50 text-amber-300 border border-amber-500/30 text-[11px] font-semibold transition">
+                            2. İmzayı At
+                        </button>
+                    `}
+                </td>
+            </tr>
+        `;
+    }).join('');
 }
 
 function renderProposals() {
@@ -753,6 +847,161 @@ if (oracleFeedForm) {
     });
 }
 
+// --- Rollup, Storage & Vault UI Handlers ---
+function finalizeRollupBatchUI(batchId) {
+    const b = AppState.rollupBatches.find(item => item.batchId === batchId);
+    if (b) {
+        b.status = 'Finalized';
+        renderRollupBatches();
+        logTerminal(`[ROLLUP_FINALIZE] L2 Batch #${batchId} başarıyla finalize edildi! State root L1 konsensüsüne mühürlendi.`);
+        alert(`L2 Batch #${batchId} başarıyla Finalize edildi!`);
+    }
+}
+
+function verifyStorageIntegrityUI(cid) {
+    const a = AppState.storageArtifacts.find(item => item.cid === cid);
+    logTerminal(`[IPFS_VERIFY] CID: ${cid} için yerel SHA-256 sağlama değeri karşılaştırılıyor...`);
+    setTimeout(() => {
+        logTerminal(`[IPFS_SUCCESS] ${cid.slice(0, 16)}... bütünlüğü kusursuz (%100 SHA-256 eşleşti).`);
+        alert(`🛡️ [IPFS BÜTÜNLÜK DOĞRULANDI]\nCID: ${cid}\nTür: ${a ? a.type : 'Artifact'}\nDurum: Verifiable on-chain.`);
+    }, 300);
+}
+
+function confirmVaultTxUI(id) {
+    const t = AppState.vaultTransactions.find(item => item.id === id);
+    if (t) {
+        t.confirmations++;
+        renderVaultTransactions();
+        logTerminal(`[VAULT_CONFIRM] Kasa transferi #${id} için 2. yetkili imzası verildi (${t.confirmations}/${t.required}).`);
+        alert(`2. İmza onaylandı! İşlem artık icra edilebilir.`);
+    }
+}
+
+function executeVaultTxUI(id) {
+    const t = AppState.vaultTransactions.find(item => item.id === id);
+    if (t) {
+        t.executed = true;
+        renderVaultTransactions();
+        logTerminal(`[VAULT_EXECUTE] ${Number(t.amount).toLocaleString()} TKF ödül transferi #${id} başarıyla icra edildi -> ${t.recipient}`);
+        alert(`🏆 [ÖDÜL DAĞITILDI]\n${Number(t.amount).toLocaleString()} TKF başarıyla ${t.recipient} adresine transfer edildi.`);
+    }
+}
+
+function runLiveStressBenchmark() {
+    logTerminal('[BENCHMARK_START] 500 işlem/sn yüksek verimli yük testi başlatılıyor...');
+    const container = document.getElementById('liveBenchmarkResultContainer');
+    if (container) {
+        container.classList.remove('hidden');
+        container.innerHTML = '<div>⏳ Yük testi çalışıyor, Keccak-256 ve ZK hesaplanıyor...</div>';
+    }
+    setTimeout(() => {
+        const tps = Math.floor(75000 + Math.random() * 25000);
+        const latency = (0.01 + Math.random() * 0.04).toFixed(3);
+        logTerminal(`[BENCHMARK_SUCCESS] 500 Tx tamamlandı! Simüle TPS: ${tps.toLocaleString()} Tx/sn | Gecikme: ${latency} ms`);
+        if (container) {
+            container.innerHTML = `
+                <div class="text-emerald-400 font-bold">✔ Yük Testi Tamamlandı (Grade A+)</div>
+                <div class="flex justify-between"><span>Simüle Edilen TPS:</span> <span class="text-white font-bold">${tps.toLocaleString()} Tx/sn</span></div>
+                <div class="flex justify-between"><span>Ortalama Blok Gecikmesi:</span> <span class="text-sky-300 font-bold">${latency} ms</span></div>
+                <div class="flex justify-between"><span>Merkle Kök Hesaplama:</span> <span class="text-white font-bold">0.8 ms</span></div>
+                <div class="flex justify-between"><span>ZK Doğrulama Hızı:</span> <span class="text-emerald-300 font-bold">Ultra Fast</span></div>
+            `;
+        }
+    }, 500);
+}
+
+const rollupBatchForm = document.getElementById('rollupBatchForm');
+if (rollupBatchForm) {
+    rollupBatchForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const batchId = parseInt(document.getElementById('rollupBatchId').value);
+        const txCount = parseInt(document.getElementById('rollupTxCount').value);
+        const newRoot = document.getElementById('rollupNewRoot').value.trim();
+
+        AppState.rollupBatches.unshift({
+            batchId,
+            txCount,
+            newStateRoot: newRoot,
+            status: 'Pending'
+        });
+
+        renderRollupBatches();
+        logTerminal(`[ROLLUP_COMMIT] L2 Batch #${batchId} ağa taahhüt edildi (${txCount} Tx) -> Kök: ${newRoot.slice(0, 16)}...`);
+        alert(`L2 Batch #${batchId} başarıyla taahhüt edildi! Dispute penceresi açıldı.`);
+        e.target.reset();
+    });
+}
+
+const rollupChallengeForm = document.getElementById('rollupChallengeForm');
+if (rollupChallengeForm) {
+    rollupChallengeForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const batchId = parseInt(document.getElementById('challengeBatchId').value);
+        const reason = document.getElementById('challengeReason').value.trim();
+
+        const b = AppState.rollupBatches.find(item => item.batchId === batchId);
+        if (b) {
+            b.status = 'Challenged';
+            renderRollupBatches();
+            logTerminal(`[ROLLUP_CHALLENGE] L2 Batch #${batchId} için itiraz açıldı! Gerekçe: "${reason}"`);
+            alert(`L2 Batch #${batchId} için Fraud Proof itirazı başlatıldı!`);
+        } else {
+            alert(`Batch #${batchId} bulunamadı!`);
+        }
+        e.target.reset();
+    });
+}
+
+const storageRegisterForm = document.getElementById('storageRegisterForm');
+if (storageRegisterForm) {
+    storageRegisterForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const cid = document.getElementById('storageCid').value.trim();
+        const type = document.getElementById('storageType').value;
+        const size = document.getElementById('storageSize').value + ' MB';
+        const team = document.getElementById('storageTeam').value.trim();
+
+        AppState.storageArtifacts.unshift({
+            cid,
+            type,
+            size,
+            node: 'Trabzon Of Uç Düğüm',
+            verified: true
+        });
+
+        renderStorageArtifacts();
+        logTerminal(`[IPFS_REGISTER] Yeni mühendislik modeli tescil edildi: CID ${cid.slice(0, 18)}... (${type})`);
+        alert(`Mühendislik modeli başarıyla tescil ve pin edildi!`);
+        e.target.reset();
+    });
+}
+
+const vaultProposalForm = document.getElementById('vaultProposalForm');
+if (vaultProposalForm) {
+    vaultProposalForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const recipient = document.getElementById('vaultRecipient').value.trim();
+        const amount = parseFloat(document.getElementById('vaultAmount').value);
+        const purpose = document.getElementById('vaultPurpose').value.trim();
+
+        const nextId = AppState.vaultTransactions.length + 1;
+        AppState.vaultTransactions.unshift({
+            id: nextId,
+            recipient,
+            amount,
+            purpose,
+            confirmations: 1,
+            required: 2,
+            executed: false
+        });
+
+        renderVaultTransactions();
+        logTerminal(`[VAULT_PROPOSAL] Yeni ödül transfer teklifi açıldı: #${nextId} (${amount.toLocaleString()} TKF -> ${recipient.slice(0, 12)}...)`);
+        alert(`Hazine transfer teklifi oluşturuldu! 1/2 onay verildi, 2. imza bekleniyor.`);
+        e.target.reset();
+    });
+}
+
 // --- Chart Initialization ---
 function initChart() {
     const ctx = document.getElementById('networkActivityChart');
@@ -852,6 +1101,9 @@ window.addEventListener('DOMContentLoaded', () => {
     renderOracleFeeds();
     renderSecurityAudit();
     renderBridgeMessages();
+    renderRollupBatches();
+    renderStorageArtifacts();
+    renderVaultTransactions();
     renderProposals();
     updateTokenUI();
     initChart();

@@ -1,6 +1,6 @@
 # 🏛️ Block-Architect-TR: Sistem ve Yazılım Mimarisi
 
-Bu belge, **TEKNOFEST Blokzinciri** yarışması standartlarında kurumsal seviyede tasarlanan **Block-Architect-TR** protokolünün sistem mimarisini, 11 akıllı sözleşmeli modüler yapısını ve veri akış diyagramlarını detaylandırmaktadır.
+Bu belge, **TEKNOFEST Blokzinciri** yarışması standartlarında kurumsal seviyede tasarlanan **Block-Architect-TR** protokolünün sistem mimarisini, 14 akıllı sözleşmeli modüler yapısını ve veri akış diyagramlarını detaylandırmaktadır.
 
 ---
 
@@ -11,16 +11,18 @@ Sistem, **Sıfır Güven Mimarisi (Zero Trust Architecture)** prensiplerine daya
 ```mermaid
 flowchart TD
     subgraph L3["Katman 3: İstemci, Donanım & Hakem Heyeti (Clients & IoT)"]
-        UI["12 Sekmeli Web3 Konsolu (Tailwind / Chart.js)"]
-        CLI["Geliştirici CLI Terminali (Node.js)"]
+        UI["15 Sekmeli Web3 Konsolu (Tailwind / Chart.js)"]
+        CLI["Geliştirici CLI & Benchmark Terminali (Node.js)"]
         Sensors["Aviyonik & IoT Sensörleri (GPS, Sıcaklık, İrtifa)"]
         JuryNode["Hakem & Değerlendirici Düğümleri"]
+        PinningNodes["IPFS / Arweave Depolama Düğümleri"]
     end
 
-    subgraph L2["Katman 2: Entegrasyon, ZK, Oracle & Köprü Katmanı"]
-        SDK["BlockArchitect JavaScript/Node SDK (11 Sözleşme)"]
-        API["REST API & Webhook Servisi"]
+    subgraph L2["Katman 2: Entegrasyon, ZK, Rollup & Köprü Katmanı"]
+        SDK["BlockArchitect JavaScript/Node SDK (14 Sözleşme)"]
+        API["25+ REST API & Benchmark Servisi"]
         Merkle["Merkle Tree & ZK Proof Doğrulama Motoru"]
+        Rollup["L2 Optimistic / Validity Rollup Mutabakatı"]
         Oracle["TelemetryOracleHub Çoklu Düğüm Medyan Motoru"]
         Paymaster["TeknofestPaymaster ERC-4337 Gaz Sponsoru"]
         Relayer["Cross-Chain Relayer Multi-Sig Rölesi"]
@@ -34,6 +36,9 @@ flowchart TD
         NFT["TeknofestBadgeNFT.sol (EIP-5192 Soulbound Rozet)"]
         ORC["TelemetryOracleHub.sol (Medyan Oracle Hub)"]
         PM["TeknofestPaymaster.sol (Gazsız Sponsorluk)"]
+        ROLL["TeknofestRollupSettlement.sol (L2 Settlement)"]
+        STOR["VerifiableStorageRegistry.sol (IPFS Depolama)"]
+        VAULT["MultiSigTimelockVault.sol (Hazine & Ödül Kasası)"]
         BRIDGE["CrossChainBridgeAnchor.sol (L2 Köprü)"]
         DAO["GovernanceDAO.sol (Yönetişim & Oylama)"]
         TKF["TeknofestToken.sol (ERC-20, Staking %12 APY)"]
@@ -48,8 +53,10 @@ flowchart TD
     CLI --> SDK
     Sensors --> API
     JuryNode --> UI
+    PinningNodes --> API
     API --> SDK
     SDK --> Merkle
+    SDK --> Rollup
     SDK --> Oracle
     SDK --> Paymaster
     SDK --> Relayer
@@ -168,44 +175,75 @@ flowchart LR
 
 ---
 
-## 7. ERC-4337 Hesap Soyutlama & Paymaster Gaz Sponsorluğu
+## 7. Layer-2 Rollup Mutabakat & Uyuşmazlık (Fraud Proof) Mimarisi
 
-Öğrenci takımlarının işlem maliyetlerini minimize etmek adına gazsız sponsorluk döngüsü:
+Yüksek hacimli telemetri ve mikro işlemlerin L2 katmanında gruplanarak L1'e taşınması ve itiraz penceresi:
 
 ```mermaid
 sequenceDiagram
     autonumber
-    actor Team as Öğrenci Takımı (0 Gaz Bakiyesi)
-    participant PM as TeknofestPaymaster.sol
-    participant Target as BlockArchitectCore.sol
+    actor Sequencer as L2 Sıralayıcı (Sequencer)
+    participant Contract as TeknofestRollupSettlement.sol
+    actor Challenger as Doğrulayıcı / Challenger
+    actor Arbiter as Hakem Heyeti / Arbiter
 
-    Team->>PM: executeSponsoredTransaction(target, callData)
-    PM->>PM: Whitelist ve Günlük Kota Kontrolü Yap
-    PM->>Target: İşlemi Yürüt (callData)
-    Target-->>PM: İşlem Başarılı
-    PM-->>Team: Sıfır Gaz ile İşlem Tamamlandı (Kota -1)
+    Sequencer->>Contract: commitBatch(batchId, prevState, newState, txHash, count)
+    Contract-->>Sequencer: Batch Kaydedildi (Status: Pending, 3 Gün Süre)
+
+    alt Geçersiz Durum Geçişi İtirazı
+        Challenger->>Contract: challengeBatch(batchId, invalidTxHash, reason)
+        Contract-->>Challenger: Durum: Challenged
+        Arbiter->>Contract: resolveChallenge(batchId, isFraudulent)
+        Contract-->>Sequencer: Hatalı Batch Revert Edildi
+    else İtiraz Yok (Süre Doldu)
+        Sequencer->>Contract: finalizeBatch(batchId)
+        Contract-->>Sequencer: Durum: Finalized (L1 Kesinleşti)
+    end
 ```
 
 ---
 
-## 8. Çapraz Zincir Durum Köprüsü (Cross-Chain Bridge Anchor)
+## 8. Doğrulanabilir Merkeziyetsiz Depolama (IPFS / Arweave)
 
-TEKNOFEST yerel alt ağı (Subnet / Rollup) ile Polygon veya Ethereum ana ağı arasında durum rölesi:
+İHA CAD modelleri, telemetri arşivleri ve yazılım ikililerinin içerik adreslemeli güvenliği:
 
 ```mermaid
 flowchart LR
-    A["Yerel Ağ (Subnet #31337)"] -->|"dispatchMessage(targetChainId, payload)"| B["CrossChainBridgeAnchor.sol"]
-    B -->|"BridgeMessageDispatched Event"| C["Relayer Multi-Sig Düğümleri (M-of-N)"]
-    C -->|"processInboundMessage(... + signatures)"| D["Hedef Ağ (Polygon #137 / L1)"]
-    D -->|"Replay Protection Monotonic Nonce"| E["Hedef Akıllı Sözleşme İcrası"]
+    Dev["Geliştirici / Takım"] -->|"IPFS CID + SHA-256"| Reg["VerifiableStorageRegistry.sol"]
+    PinNode["Pinning Düğümleri"] -->|"pinArtifact(CID)"| Reg
+    User["Doğrulayıcı / Jüri"] -->|"verifyIntegrity(CID, ComputedHash)"| Reg
+    Reg -->|"Sonuç"| Status["✔ Verified (%100 Bütünlük)"]
 ```
 
 ---
 
-## 9. Güvenlik ve Defansif Kodlama Önlemleri
+## 9. M-of-N Hazine & Ödül Escrow Kasası
+
+500,000 TL / TKF değerindeki şampiyonluk ödüllerinin 2-of-3 çoklu imza ile korunması:
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor Signer1 as 1. İmzacı (Proposer)
+    participant Vault as MultiSigTimelockVault.sol
+    actor Signer2 as 2. İmzacı (Jüri Başkanı)
+    actor Winner as Şampiyon Takım
+
+    Signer1->>Vault: submitTransaction(Winner, 500.000 TKF, "1.lik Ödülü")
+    Vault-->>Signer1: Tx #0 Oluşturuldu (Onay: 1/2)
+    Signer2->>Vault: confirmTransaction(0)
+    Vault-->>Signer2: Onay: 2/2 (Eşik Tamamlandı)
+    Signer1->>Vault: executeTransaction(0)
+    Vault->>Winner: 500.000 TKF Fon Transfer Edildi
+```
+
+---
+
+## 10. Güvenlik ve Defansif Kodlama Önlemleri
 
 1. **Reentrancy Koruması:** Tüm fonksiyonel dış çağrılarda `nonReentrant` bayrağı ile reentrancy zafiyetleri engellenmiştir (`contracts/security/ReentrancyAttacker.sol` ile test edilip doğrulanmıştır).
-2. **Rol Tabanlı Erişim Kontrolü (RBAC):** `DEFAULT_ADMIN_ROLE`, `OPERATOR_ROLE`, `VERIFIER_ROLE`, `JURY_ROLE`, `COORDINATOR_ROLE`, `ORACLE_NODE_ROLE`, `RELAYER_ROLE` ve `BRIDGE_ADMIN_ROLE` ile yetki ayrımı sağlanmıştır.
-3. **Acil Durum Devre Kesicisi (Circuit Breaker):** Beklenmedik durumlarda sistem `emergencyPause()` ile dondurulabilir, inceleme sonrası `emergencyResume()` ile sürdürülebilir.
-4. **Kriptografik Replay Koruması:** Hem ZK kimliklerinde `nullifier` harcama denetimi hem de çapraz zincir köprüsünde zincir-bazlı `nonce` kontrolü uygulanmıştır.
+2. **Rol Tabanlı Erişim Kontrolü (RBAC):** `DEFAULT_ADMIN_ROLE`, `OPERATOR_ROLE`, `VERIFIER_ROLE`, `JURY_ROLE`, `COORDINATOR_ROLE`, `ORACLE_NODE_ROLE`, `SEQUENCER_ROLE`, `STORAGE_ADMIN_ROLE`, `RELAYER_ROLE` ve `BRIDGE_ADMIN_ROLE` ile tam yetki ayrımı sağlanmıştır.
+3. **Acil Durum Devre Kesicisi (Circuit Breaker):** Beklenmedik durumlarda sistem `emergencyPause()` ile dondurulabilir.
+4. **Kriptografik Replay Koruması:** Hem ZK kimliklerinde `nullifier` harcama denetimi hem de köprüde `nonce` kontrolü uygulanmıştır.
 5. **Soulbound Kilitleme:** EIP-5192 standardına uygun `_beforeTokenTransfer` kancası ile başarı rozetlerinin satışı veya transferi engellenmiştir.
+6. **M-of-N MultiSig Güvenliği:** Tekil anahtar tavizlerine karşı hazine fonları eşik imzaları ve timelock ile güvence altına alınmıştır.

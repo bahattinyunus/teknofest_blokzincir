@@ -4,15 +4,15 @@
   <img src="../docs/assets/dashboard_preview.jpg" alt="Web3 Console Preview" width="100%" style="border-radius: 12px; box-shadow: 0 10px 30px rgba(0,0,0,0.5);">
 </p>
 
-Bu dizin, **TEKNOFEST Blokzinciri** referans mimarisi için geliştirilmiş 12 sekmeli, tam teşekküllü interaktif Web3 yönetim ve denetleme arayüzünü içerir.
+Bu dizin, **TEKNOFEST Blokzinciri** referans mimarisi için geliştirilmiş 15 sekmeli, tam teşekküllü interaktif Web3 yönetim, denetleme ve stres testi konsolunu içerir.
 
 ---
 
-## 🚀 Öne Çıkan 12 Sekmeli Modüler Yetenekler
+## 🚀 Öne Çıkan 15 Sekmeli Modüler Yetenekler
 
 1. **Çift Modlu Çalışma (Zero-Friction Sandbox + MetaMask)**:
    - Tarayıcıda doğrudan `index.html` dosyasını açarak veya bir yerel sunucuyla anında test edilebilir.
-   - MetaMask takılı olmasa bile tüm 11 akıllı sözleşme akışı dahili simülatör üzerinden eksiksiz çalışır.
+   - MetaMask takılı olmasa bile tüm 14 akıllı sözleşme akışı dahili simülatör üzerinden eksiksiz çalışır.
    - MetaMask bağlı olduğunda gerçek Web3 sağlayıcısı ile etkileşime girer.
 
 2. **Merkeziyetsiz Kimlik (DID / SSI) Yönetimi**:
@@ -43,19 +43,32 @@ Bu dizin, **TEKNOFEST Blokzinciri** referans mimarisi için geliştirilmiş 12 s
    - Yerel alt ağdan Polygon, Ethereum ve Avalanche ağlarına durum sevk simülasyonu ve relayer çoklu imza denetimi.
 
 9. **Güvenlik ve Penetrasyon Laboratuvarı**:
-   - Tek tıkla canlı Reentrancy saldırı simülasyonu (`contracts/security/ReentrancyAttacker.sol`).
+   - Canlı Reentrancy saldırı simülasyonu (`contracts/security/ReentrancyAttacker.sol`).
    - Sıfır bilgi çift harcama (nullifier replay) testi.
-   - Yetkisiz admin erişimi (access control breach) test harness ve A+ güvenlik karnesi.
+   - Yetkisiz admin erişimi test harness ve A+ güvenlik karnesi.
 
-10. **DAO Yönetişim ve Oylama Protokolü**:
+10. **Layer-2 Rollup Mutabakat & Uyuşmazlık (Fraud Proof) Gezgini**:
+    - Sequencer L2 State Root Batch taahhüt paneli.
+    - 3 günlük Fraud Proof itiraz penceresi ve uyuşmazlık çözüm simülatörü.
+
+11. **Doğrulanabilir Merkeziyetsiz Depolama (IPFS)**:
+    - İHA aerodinamik CAD modelleri ve uçuş kontrol ikililerini CIDv1 ile zincire bağlama.
+    - On-chain SHA-256 sağlama değeri ile dosya bütünlüğü doğrulama.
+
+12. **Çoklu İmzalı Hazine & Ödül Kasası (Multi-Sig Vault)**:
+    - 500,000 TL / TKF değerindeki şampiyonluk ödülü transfer teklifleri.
+    - 2-of-3 eşik imza takibi ve zaman kilitli hazine icrası.
+
+13. **Canlı TPS & Sistem Stres Testi Göstergesi**:
+    - Tek tıkla 500 Tx yük simülasyonu, gerçek zamanlı TPS ölçümü (>80,000 Tx/s) ve milisaniyelik gecikme raporu.
+
+14. **DAO Yönetişim ve Oylama Protokolü**:
     - Topluluk teklifleri oluşturma, Evet/Hayır oylamaları, kuorum ve timelock izleme.
 
-11. **TKF Tokenomics, Staking ve Faucet**:
+15. **TKF Tokenomics, Staking, Musluk ve Konsol**:
     - Yıllık %12 APY getiri oranlı validator staking simülatörü.
     - Hakem heyeti ve değerlendiriciler için tek tıkla testnet token talep musluğu.
-
-12. **Çekirdek İşlem ve Canlı Terminal Konsolu**:
-    - Ham blokzincir işlemlerini SHA-256/Keccak-256 ile anlık mühürleme ve canlı operasyon terminali akışı.
+    - Doğrudan Keccak-256 ham işlem terminal akışı.
 
 ---
 

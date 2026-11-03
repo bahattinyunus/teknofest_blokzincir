@@ -180,6 +180,13 @@ class SimpleMerkleTree {
     }
 
     /**
+     * Instance helper to verify a proof generated from this tree.
+     */
+    verifyProof(proofData) {
+        return SimpleMerkleTree.verifyProof(this.root, proofData.leaf, proofData.proof, proofData.isLeft);
+    }
+
+    /**
      * Static helper to verify a proof against a known root.
      */
     static verifyProof(root, leaf, proof, isLeft) {

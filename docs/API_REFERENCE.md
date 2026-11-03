@@ -1,6 +1,6 @@
 # 📚 Block-Architect-TR: API & SDK Başvuru Kılavuzu
 
-Bu doküman, **BlockArchitectSDK** kütüphanesini ve dahili REST API sunucusunu kullanarak 11 akıllı sözleşmeli kurumsal ekosisteme nasıl entegre olunacağını açıklar.
+Bu doküman, **BlockArchitectSDK** kütüphanesini ve dahili REST API sunucusunu kullanarak 14 akıllı sözleşmeli kurumsal ekosisteme nasıl entegre olunacağını açıklar.
 
 ---
 
@@ -65,33 +65,45 @@ await sdk.commitJuryScore(teamId, rubric, salt, juryAddress);
 await sdk.revealJuryScore(teamId, rubric, salt, juryAddress);
 ```
 
-#### `mintNFTBadge(recipient, teamName, tier, isSoulbound)`
-Takımlar için EIP-5192 Soulbound başarı madalyası basar.
+#### `commitRollupBatch(batchId, prevStateRoot, newStateRoot, txListHash, txCount)`
+L2 Sequencer düğümü için yeni bir durum geçiş kökü taahhüt eder.
 ```javascript
-const nft = await sdk.mintNFTBadge('0xStudentKTU', 'Cezeri Takımı', 'Gold', true);
-console.log('Minted Token ID:', nft.tokenId);
+const batch = await sdk.commitRollupBatch(1, '0xPrev', '0xNew', '0xTxList', 450);
+console.log('Batch Status:', batch.status);
 ```
 
-#### `submitTelemetryFeed(feedId, nodeAddress, temperature, altitude)` & `getConsensusTelemetry(feedId)`
-Dağıtık IoT istasyonlarından telemetri toplar ve medyan konsensüsünü döner.
+#### `challengeRollupBatch(batchId, invalidTxHash, reason)`
+Hatalı veya sahte durum geçişine sahip bir batch'e itiraz (Fraud Proof) açar.
 ```javascript
-await sdk.submitTelemetryFeed('TKF-IHA-01', '0xNodeTrabzon', 21.4, 1250);
-const consensus = await sdk.getConsensusTelemetry('TKF-IHA-01');
-console.log('Consensus Temp:', consensus.temperature);
+await sdk.challengeRollupBatch(1, '0xBadTx', 'Geçersiz bakiye transferi');
 ```
 
-#### `sponsorGaslessTransaction(beneficiary, targetContract, callData)`
-ERC-4337 öğrenci paymaster sponsorluğu ile gazsız işlem icra eder.
+#### `registerStorageArtifact(cid, sha256Checksum, fileSize, artifactType, teamDid)`
+İçerik adreslemeli mühendislik CAD ve telemetri modelini tescil eder.
 ```javascript
-const tx = await sdk.sponsorGaslessTransaction('0xStudentTeam', '0xTargetCore', '0xCallData');
-console.log('Sponsored Tx Hash:', tx.txHash);
+await sdk.registerStorageArtifact('bafybeic...', '0xChecksum', 52428800, 'AVIONICS_CAD', 'did:teknofest:2025:team:cezeri');
 ```
 
-#### `runSecurityAudit()`
-Tüm akıllı sözleşmeler ve penetrasyon harness üzerinde güvenlik denetimi çalıştırır.
+#### `verifyStorageIntegrity(cid, computedChecksum)`
+İndirilen dosyanın SHA-256 bütünlüğünü zincir üzerinde doğrular.
 ```javascript
-const auditReport = await sdk.runSecurityAudit();
-console.log('Security Grade:', auditReport.overallGrade);
+const ver = await sdk.verifyStorageIntegrity('bafybeic...', '0xComputedChecksum');
+console.log('Integrity Valid:', ver.isValid);
+```
+
+#### `submitVaultTx(destination, value, data, purpose)` & `confirmVaultTx(txIndex)`
+M-of-N çoklu imzalı hazine/ödül transferi teklifi sunar ve onaylar.
+```javascript
+const { txIndex } = await sdk.submitVaultTx('0xWinner', '500000', '0x', '1.lik Ödülü');
+await sdk.confirmVaultTx(txIndex, '0xSigner2');
+await sdk.executeVaultTx(txIndex);
+```
+
+#### `runBenchmarkSuite(operationsCount)`
+Sistem üzerinde gerçek zamanlı TPS, Merkle ve ZK stres testi icra eder.
+```javascript
+const bench = await sdk.runBenchmarkSuite(500);
+console.log('Simulated TPS:', bench.metrics.simulatedTPS);
 ```
 
 ---
@@ -103,7 +115,7 @@ REST API sunucusu `node src/api/server.js` veya `npm start` komutuyla 3000 numar
 | Metot | Uç Nokta | Açıklama |
 |---|---|---|
 | `GET` | `/api/v1/health` | Sistem sağlık ve mimari protokol durumunu döndürür |
-| `GET` | `/api/v1/metrics` | İşlem sayısı, aktif DID, ZK, NFT ve kargo istatistiklerini iletir |
+| `GET` | `/api/v1/metrics` | İşlem sayısı, aktif DID, ZK, NFT, L2 ve kargo istatistiklerini iletir |
 | `POST` | `/api/v1/operations` | Blokzincire yeni bir işlem mühürler |
 | `POST` | `/api/v1/operations/batch` | Toplu verileri Merkle köküyle işler |
 | `POST` | `/api/v1/did/register` | Yeni bir W3C DID kimliği üretir |
@@ -120,5 +132,17 @@ REST API sunucusu `node src/api/server.js` veya `npm start` komutuyla 3000 numar
 | `POST` | `/api/v1/oracle/telemetry` | Dağıtık sensör telemetri verisi iletir |
 | `GET` | `/api/v1/oracle/consensus` | Medyan ve aykırı değer filtrelenmiş konsensüs verisi döner |
 | `POST` | `/api/v1/paymaster/sponsor` | ERC-4337 sıfır gazlı sponsorlu işlem yürütür |
+| `GET` | `/api/v1/rollup/batches` | Tüm Layer-2 Rollup batch'lerini listeler |
+| `POST` | `/api/v1/rollup/commit` | Sequencer L2 state batch taahhüdü mühürler |
+| `POST` | `/api/v1/rollup/challenge` | L2 batch'e fraud proof itirazı açar |
+| `POST` | `/api/v1/rollup/finalize` | İtiraz süresi dolan L2 batch'i finalize eder |
+| `GET` | `/api/v1/storage/artifacts`| Tescilli IPFS mühendislik dokümanlarını listeler |
+| `POST` | `/api/v1/storage/register` | Yeni bir IPFS mühendislik modelini kaydeder |
+| `POST` | `/api/v1/storage/verify` | SHA-256 sağlama değeri bütünlüğünü denetler |
+| `GET` | `/api/v1/vault/transactions`| Çoklu imzalı hazine işlemlerini listeler |
+| `POST` | `/api/v1/vault/submit` | Hazine / ödül dağıtım teklifi sunar |
+| `POST` | `/api/v1/vault/confirm` | M-of-N çoklu imzalı işleme onay verir |
+| `POST` | `/api/v1/vault/execute` | Eşik onayı alan hazine işlemini icra eder |
+| `POST` | `/api/v1/benchmark/run` | Canlı TPS ve stres testini çalıştırır |
 | `GET` | `/api/v1/security/audit` | Otomatik penetrasyon ve güvenlik raporunu döndürür |
 | `POST` | `/api/v1/bridge/dispatch` | Çapraz zincir köprüsüne mesaj sevk eder |

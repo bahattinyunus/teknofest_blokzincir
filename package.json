@@ -1,7 +1,7 @@
 {
   "name": "teknofest_blokzincir",
-  "version": "3.0.0",
-  "description": "Block-Architect-TR: TEKNOFEST 11'li Kurumsal Blokzinciri, SSI, ZK-Proof, Jury Scoring, Soulbound NFT, Oracle Hub & Paymaster Referans Mimarisi",
+  "version": "4.0.0",
+  "description": "Block-Architect-TR: TEKNOFEST 14'lü Kurumsal Blokzinciri, SSI, ZK-Proof, Jury Scoring, Rollup Settlement, IPFS Storage & MultiSig Vault Referans Mimarisi",
   "main": "src/main.js",
   "scripts": {
     "test": "node test/runner.js",
@@ -10,6 +10,7 @@
     "start": "node src/api/server.js",
     "cli": "node src/cli/cli.js",
     "demo": "node src/cli/cli.js demo",
+    "benchmark": "node src/cli/cli.js benchmark",
     "deploy": "node scripts/deploy.js",
     "seed": "node scripts/seedData.js",
     "serve:frontend": "npx serve frontend"

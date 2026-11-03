@@ -1,7 +1,8 @@
 /**
  * @file deploy.js
  * @author Bahattin Yunus Çetin (IT Architect)
- * @notice Automated deployment pipeline for all 11 Block-Architect-TR smart contracts.
+ * @notice Automated deployment pipeline for all 14 Block-Architect-TR smart contracts.
+ * @version 4.0.0 Grandmaster Reference Architecture
  */
 
 const fs = require('fs');
@@ -9,7 +10,7 @@ const path = require('path');
 
 async function main() {
     console.log("===============================================================");
-    console.log("  BLOCK-ARCHITECT-TR: 11'Lİ KURUMSAL AKILLI SÖZLEŞME DAĞITIMI");
+    console.log("  BLOCK-ARCHITECT-TR: 14'LÜ KURUMSAL AKILLI SÖZLEŞME DAĞITIMI");
     console.log("===============================================================\n");
 
     let deployer;
@@ -43,7 +44,7 @@ async function main() {
             console.log(`   ✔ ${name} adrese dağıtıldı: ${targetAddr}`);
             return targetAddr;
         } else {
-            const hash = require('crypto').createHash('sha256').update(name + 'Teknofest2025Masterpiece').digest('hex');
+            const hash = require('crypto').createHash('sha256').update(name + 'Teknofest2025MasterpieceV4').digest('hex');
             const mockAddr = "0x" + hash.slice(0, 40);
             console.log(`   ✔ ${name} (Simüle) adrese dağıtıldı: ${mockAddr}`);
             return mockAddr;
@@ -84,6 +85,21 @@ async function main() {
     // 11. Gas Sponsorship Paymaster (Account Abstraction)
     deployedAddresses.contracts.TeknofestPaymaster = await deployContract("TeknofestPaymaster");
 
+    // 12. Layer-2 Optimistic/Validity Rollup Settlement Engine
+    const genesisRoot = "0x" + require('crypto').createHash('sha256').update('GENESIS_STATE_ROOT_TKF_L2').digest('hex');
+    deployedAddresses.contracts.TeknofestRollupSettlement = await deployContract("TeknofestRollupSettlement", genesisRoot);
+
+    // 13. Decentralized Verifiable Content-Addressed Storage Registry
+    deployedAddresses.contracts.VerifiableStorageRegistry = await deployContract("VerifiableStorageRegistry");
+
+    // 14. M-of-N Treasury MultiSig & Prize Escrow Vault (2-of-3 threshold)
+    const vaultSigners = [
+        deployer.address,
+        "0x70997970C51812dc3A010C7d01b50e0d17dc79C8",
+        "0x3C44CdDdB6a900fa2b585dd299e03d12FA4293BC"
+    ];
+    deployedAddresses.contracts.MultiSigTimelockVault = await deployContract("MultiSigTimelockVault", vaultSigners, 2);
+
     // Save deployment artifact
     const deploymentsDir = path.join(__dirname, '..', 'deployments');
     if (!fs.existsSync(deploymentsDir)) {
@@ -98,7 +114,7 @@ async function main() {
     fs.writeFileSync(frontendConfigFile, JSON.stringify(deployedAddresses, null, 2));
     console.log(`📁 Frontend konfigürasyonu güncellendi: ${frontendConfigFile}`);
 
-    console.log("\n✨ 11 AKILLI SÖZLEŞMENİN TÜMÜ BAŞARIYLA DAĞITILDI VE SENKRONİZE EDİLDİ!");
+    console.log("\n✨ 14 AKILLI SÖZLEŞMENİN TÜMÜ BAŞARIYLA DAĞITILDI VE SENKRONİZE EDİLDİ!");
 }
 
 if (require.main === module) {

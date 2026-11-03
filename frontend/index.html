@@ -86,6 +86,15 @@
             <button class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-700 bg-slate-800/50 hover:bg-slate-800 transition" onclick="switchTab('token')">
                 <i class="fa-solid fa-coins mr-1 text-yellow-400"></i>TKF Staking
             </button>
+            <button class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-700 bg-slate-800/50 hover:bg-slate-800 transition" onclick="switchTab('rollup')">
+                <i class="fa-solid fa-layer-group mr-1 text-emerald-300"></i>L2 Rollup
+            </button>
+            <button class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-700 bg-slate-800/50 hover:bg-slate-800 transition" onclick="switchTab('storage')">
+                <i class="fa-solid fa-box-archive mr-1 text-sky-300"></i>IPFS Depolama
+            </button>
+            <button class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-700 bg-slate-800/50 hover:bg-slate-800 transition" onclick="switchTab('vault')">
+                <i class="fa-solid fa-vault mr-1 text-amber-300"></i>Çoklu İmza Kasa
+            </button>
             <button class="tab-btn px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-700 bg-slate-800/50 hover:bg-slate-800 transition" onclick="switchTab('operations')">
                 <i class="fa-solid fa-terminal mr-1 text-purple-400"></i>Konsol
             </button>
@@ -140,9 +149,9 @@
                             <i class="fa-solid fa-file-code"></i>
                         </div>
                     </div>
-                    <p class="text-3xl font-bold mt-2 text-white">11 Modül</p>
+                    <p class="text-3xl font-bold mt-2 text-white">14 Modül</p>
                     <span class="text-xs text-purple-400 flex items-center mt-2">
-                        <i class="fa-solid fa-check-double mr-1"></i> %100 Test Doğrulamalı
+                        <i class="fa-solid fa-check-double mr-1"></i> %100 Test Doğrulamalı (41/41)
                     </span>
                 </div>
             </div>
@@ -708,6 +717,197 @@
             </div>
         </section>
 
+        <!-- TAB 13: LAYER-2 ROLLUP SETTLEMENT -->
+        <section id="tab-rollup" class="tab-content hidden space-y-8">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <div class="glass-card p-6 space-y-4">
+                    <h2 class="text-base font-semibold text-white flex items-center gap-2">
+                        <i class="fa-solid fa-layer-group text-emerald-400"></i> Sequencer L2 Batch Taahhüdü
+                    </h2>
+                    <form id="rollupBatchForm" class="space-y-4 text-xs">
+                        <div>
+                            <label class="block text-slate-400 mb-1">Batch Numarası</label>
+                            <input type="number" id="rollupBatchId" value="1" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white font-mono" required>
+                        </div>
+                        <div>
+                            <label class="block text-slate-400 mb-1">İşlem Sayısı (Tx Count)</label>
+                            <input type="number" id="rollupTxCount" value="450" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white font-mono" required>
+                        </div>
+                        <div>
+                            <label class="block text-slate-400 mb-1">Yeni L2 State Root</label>
+                            <input type="text" id="rollupNewRoot" value="0x7f9a8b1c4e2095fee318acba9912048576d123456789abcdef0123456789ab" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white font-mono text-[11px]" required>
+                        </div>
+                        <button type="submit" class="w-full py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-slate-950 font-bold transition shadow-lg shadow-emerald-600/30">
+                            L2 Batch Root'u Ağa Mühürle
+                        </button>
+                    </form>
+
+                    <div class="pt-4 border-t border-slate-800">
+                        <h3 class="text-xs font-semibold text-white mb-2 flex items-center gap-1.5 text-rose-400">
+                            <i class="fa-solid fa-gavel"></i> Sahtecilik İspatı (Fraud Proof) Paneli
+                        </h3>
+                        <form id="rollupChallengeForm" class="space-y-3 text-xs">
+                            <input type="number" id="challengeBatchId" placeholder="İtiraz Edilecek Batch #" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-white font-mono">
+                            <input type="text" id="challengeReason" placeholder="İtiraz Gerekçesi (Geçersiz durum geçişi)" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-1.5 text-white">
+                            <button type="submit" class="w-full py-2 rounded-lg bg-rose-600/30 border border-rose-500/40 hover:bg-rose-600/50 text-rose-300 font-semibold transition">
+                                Uyuşmazlık (Dispute) Başlat
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <div class="glass-card p-6 lg:col-span-2 space-y-4">
+                    <h2 class="text-base font-semibold text-white flex items-center justify-between">
+                        <span>Layer-2 Rollup State Explorer & Doğrulama Akışı</span>
+                        <span class="text-xs px-2.5 py-1 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-mono">Dispute Window: 3 Gün</span>
+                    </h2>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs font-mono">
+                            <thead class="bg-slate-900/50 uppercase text-slate-400 border-b border-slate-800">
+                                <tr>
+                                    <th class="px-4 py-2.5">Batch</th>
+                                    <th class="px-4 py-2.5">Tx Adedi</th>
+                                    <th class="px-4 py-2.5">Yeni State Kökü</th>
+                                    <th class="px-4 py-2.5">Durum</th>
+                                    <th class="px-4 py-2.5">İşlem</th>
+                                </tr>
+                            </thead>
+                            <tbody id="rollupBatchesTableBody" class="divide-y divide-slate-800">
+                                <!-- Populated by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 14: VERIFIABLE DECENTRALIZED STORAGE (IPFS) -->
+        <section id="tab-storage" class="tab-content hidden space-y-8">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <div class="glass-card p-6 space-y-4">
+                    <h2 class="text-base font-semibold text-white flex items-center gap-2">
+                        <i class="fa-solid fa-box-archive text-sky-400"></i> Aviyonik CAD & Dosya Tescili (IPFS)
+                    </h2>
+                    <form id="storageRegisterForm" class="space-y-4 text-xs">
+                        <div>
+                            <label class="block text-slate-400 mb-1">IPFS Content ID (CID v1)</label>
+                            <input type="text" id="storageCid" value="bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white font-mono text-[11px]" required>
+                        </div>
+                        <div>
+                            <label class="block text-slate-400 mb-1">Mühendislik Dosya Türü</label>
+                            <select id="storageType" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white">
+                                <option value="AVIONICS_CAD_MODEL">İHA Aerodinamik CAD Modeli (STEP)</option>
+                                <option value="FIRMWARE_BINARY">Otonom Aviyonik Uçuş Yazılımı (ELF)</option>
+                                <option value="TELEMETRY_ARCHIVE">Yüksek Frekanslı Sensör Telemetri Paketi</option>
+                                <option value="TECHNICAL_REPORT">TEKNOFEST Sistem Tasarım Raporu (PDF)</option>
+                            </select>
+                        </div>
+                        <div class="grid grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-slate-400 mb-1">Dosya Boyutu (MB)</label>
+                                <input type="number" id="storageSize" value="48.5" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white">
+                            </div>
+                            <div>
+                                <label class="block text-slate-400 mb-1">Sahip Takım DID</label>
+                                <input type="text" id="storageTeam" value="did:teknofest:2025:team:cezeri" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white font-mono text-[11px]">
+                            </div>
+                        </div>
+                        <button type="submit" class="w-full py-2.5 rounded-lg bg-sky-600 hover:bg-sky-500 text-white font-semibold transition shadow-lg shadow-sky-600/30">
+                            Merkeziyetsiz Bütünlüğü Mühürle
+                        </button>
+                    </form>
+                </div>
+
+                <div class="glass-card p-6 lg:col-span-2 space-y-4">
+                    <h2 class="text-base font-semibold text-white flex items-center justify-between">
+                        <span>On-Chain Mühendislik Dokümanları & Bütünlük Doğrulayıcı</span>
+                        <span class="text-xs px-2.5 py-1 rounded bg-sky-500/10 text-sky-400 border border-sky-500/20">SHA-256 Korumalı</span>
+                    </h2>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs font-mono">
+                            <thead class="bg-slate-900/50 uppercase text-slate-400 border-b border-slate-800">
+                                <tr>
+                                    <th class="px-4 py-2.5">CID</th>
+                                    <th class="px-4 py-2.5">Tür</th>
+                                    <th class="px-4 py-2.5">Boyut</th>
+                                    <th class="px-4 py-2.5">Pin Düğümü</th>
+                                    <th class="px-4 py-2.5">Bütünlük</th>
+                                </tr>
+                            </thead>
+                            <tbody id="storageArtifactsTableBody" class="divide-y divide-slate-800">
+                                <!-- Populated by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 15: MULTI-SIG TREASURY & BENCHMARK -->
+        <section id="tab-vault" class="tab-content hidden space-y-8">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <div class="glass-card p-6 space-y-4">
+                    <h2 class="text-base font-semibold text-white flex items-center gap-2">
+                        <i class="fa-solid fa-vault text-amber-400"></i> Hazine & Ödül Çekim Teklifi
+                    </h2>
+                    <form id="vaultProposalForm" class="space-y-4 text-xs">
+                        <div>
+                            <label class="block text-slate-400 mb-1">Hak Sahibi / Şampiyon Cüzdan</label>
+                            <input type="text" id="vaultRecipient" value="0xCezeriTeamLeadTrabzon" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white font-mono" required>
+                        </div>
+                        <div>
+                            <label class="block text-slate-400 mb-1">Ödül Tutarı (TKF / TL)</label>
+                            <input type="number" id="vaultAmount" value="500000" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white font-mono" required>
+                        </div>
+                        <div>
+                            <label class="block text-slate-400 mb-1">Gerekçe / Ödül Kategorisi</label>
+                            <input type="text" id="vaultPurpose" value="TEKNOFEST 2025 Şampiyonluk Birincilik Ödülü" class="w-full bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-white" required>
+                        </div>
+                        <button type="submit" class="w-full py-2.5 rounded-lg bg-amber-600 hover:bg-amber-500 text-slate-950 font-bold transition shadow-lg shadow-amber-600/30">
+                            Ödül Dağıtım Teklifi Ver
+                        </button>
+                    </form>
+
+                    <!-- Real-Time TPS Benchmark Quick Trigger -->
+                    <div class="pt-4 border-t border-slate-800 space-y-3">
+                        <h3 class="text-xs font-semibold text-white flex items-center justify-between">
+                            <span><i class="fa-solid fa-gauge-high text-purple-400 mr-1.5"></i>Canlı TPS & Stres Testi</span>
+                            <span class="text-[10px] px-2 py-0.5 rounded bg-purple-500/10 text-purple-400 border border-purple-500/20">Benchmark</span>
+                        </h3>
+                        <button onclick="runLiveStressBenchmark()" class="w-full py-2 rounded-lg bg-purple-600/30 border border-purple-500/30 hover:bg-purple-600/50 text-purple-300 text-xs font-semibold transition">
+                            500 Tx Yük Testini Başlat
+                        </button>
+                        <div id="liveBenchmarkResultContainer" class="hidden p-3 rounded bg-slate-900/60 border border-slate-800 text-[11px] space-y-1 font-mono text-slate-300">
+                            <!-- Populated by JS -->
+                        </div>
+                    </div>
+                </div>
+
+                <div class="glass-card p-6 lg:col-span-2 space-y-4">
+                    <h2 class="text-base font-semibold text-white flex items-center justify-between">
+                        <span>M-of-N Hazine İşlemleri & Eşik Onay Takibi</span>
+                        <span class="text-xs px-2.5 py-1 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20">2-of-3 Çoklu İmza Zorunlu</span>
+                    </h2>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-left text-xs font-mono">
+                            <thead class="bg-slate-900/50 uppercase text-slate-400 border-b border-slate-800">
+                                <tr>
+                                    <th class="px-4 py-2.5">ID</th>
+                                    <th class="px-4 py-2.5">Alıcı</th>
+                                    <th class="px-4 py-2.5">Tutar</th>
+                                    <th class="px-4 py-2.5">Onay / Eşik</th>
+                                    <th class="px-4 py-2.5">Durum & Aksiyon</th>
+                                </tr>
+                            </thead>
+                            <tbody id="vaultTransactionsTableBody" class="divide-y divide-slate-800">
+                                <!-- Populated by JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </section>
+
         <!-- TAB 12: OPERATIONS CONSOLE -->
         <section id="tab-operations" class="tab-content hidden space-y-8">
             <div class="glass-card p-6">
@@ -739,7 +939,7 @@
     <!-- Footer -->
     <footer class="border-t border-slate-800 py-6 text-center text-xs text-slate-500">
         <p>Block-Architect-TR &copy; 2025-2026 Bahattin Yunus Çetin (IT Architect) - Trabzon/Of</p>
-        <p class="mt-1">TEKNOFEST Blokzinciri Yarışması Referans Mimarisi | 11 Akıllı Sözleşme Süiti | MIT Lisansı</p>
+        <p class="mt-1">TEKNOFEST Blokzinciri Yarışması Referans Mimarisi | 14 Akıllı Sözleşme Süiti | MIT Lisansı</p>
     </footer>
 
     <script src="app.js"></script>

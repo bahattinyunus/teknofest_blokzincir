@@ -1,15 +1,16 @@
 /**
  * @file seedData.js
  * @author Bahattin Yunus Çetin (IT Architect)
- * @notice Enterprise test and demonstration dataset generator for TEKNOFEST Blokzinciri (11 Contracts).
+ * @notice Enterprise test and demonstration dataset generator for TEKNOFEST Blokzinciri (14 Contracts).
+ * @version 4.0.0 Grandmaster Reference Architecture
  */
 
 const BlockArchitectSDK = require('../src/sdk/BlockArchitectSDK');
-const { SimpleMerkleTree, generatePedersenCommitment } = require('../src/utils/crypto');
+const { SimpleMerkleTree, generatePedersenCommitment, keccak256 } = require('../src/utils/crypto');
 
 async function seed() {
     console.log("===============================================================");
-    console.log("🌱 TEKNOFEST Blokzincirine 11 Sözleşmeli Tam Veri Yükleniyor...");
+    console.log("🌱 TEKNOFEST Blokzincirine 14 Sözleşmeli Tam Veri Yükleniyor...");
     console.log("===============================================================\n");
     const sdk = new BlockArchitectSDK();
 
@@ -94,7 +95,30 @@ async function seed() {
     const bridgeMsg = await sdk.dispatchBridgeMessage(137, '0xPolygonFinalistAnchor', 'Cezeri_GoldMedal_Certification');
     console.log(`   ✔ Köprü Mesajı Sevk Edildi: Nonce #${bridgeMsg.nonce} -> Hedef: Polygon (#137)`);
 
-    console.log("\n✨ 11 Sözleşmenin tüm demo verileri eksiksiz başarıyla hazırlandı!");
+    // 9. Layer-2 Rollup Settlement Batches
+    console.log("\n9. Layer-2 Optimistic & Validity Rollup Settlement:");
+    const rBatch1 = await sdk.commitRollupBatch(1, '0xGenesisL2Root', '0xL2StateRoot_Batch1', '0xTxHash1', 450);
+    const rBatch2 = await sdk.commitRollupBatch(2, '0xL2StateRoot_Batch1', '0xL2StateRoot_Batch2', '0xTxHash2', 620);
+    console.log(`   ✔ L2 Batch #1 Mühürlendi: 450 İşlem (Durum: ${rBatch1.status})`);
+    console.log(`   ✔ L2 Batch #2 Mühürlendi: 620 İşlem (Durum: ${rBatch2.status})`);
+
+    // 10. Verifiable Storage Registry (IPFS Artifacts)
+    console.log("\n10. Merkeziyetsiz Depolama & Mühendislik Bütünlüğü (IPFS):");
+    const cid1 = 'bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi';
+    const check1 = '0x' + require('crypto').createHash('sha256').update(cid1).digest('hex');
+    await sdk.registerStorageArtifact(cid1, check1, 52428800, 'AVIONICS_CAD_MODEL', 'did:teknofest:2025:team:cezeri');
+    await sdk.pinStorageArtifact(cid1, '0xNodeTrabzonPin');
+    await sdk.verifyStorageIntegrity(cid1, check1);
+    console.log(`   ✔ Aviyonik CAD Modeli Tescillendi: [50 MB] CID: ${cid1.slice(0, 24)}... (Pin: 1 Düğüm, Bütünlük: Doğrulandı)`);
+
+    // 11. Multi-Sig Treasury & Prize Escrow Vault
+    console.log("\n11. M-of-N Çoklu İmzalı Kasa & Ödül Dağıtımı:");
+    const { txIndex } = await sdk.submitVaultTx('0xCezeriTeamLead', '500000', '0x', 'TEKNOFEST 2025 Şampiyonluk Büyük Ödülü');
+    await sdk.confirmVaultTx(txIndex, '0xJuryMemberSigner');
+    await sdk.executeVaultTx(txIndex, '0xTreasurer');
+    console.log(`   ✔ 500,000 TKF Şampiyonluk Ödülü 2/2 İmza ile İcra Edildi: Tx #${txIndex}`);
+
+    console.log("\n✨ 14 Sözleşmenin tüm demo verileri eksiksiz başarıyla hazırlandı!");
 }
 
 if (require.main === module) {

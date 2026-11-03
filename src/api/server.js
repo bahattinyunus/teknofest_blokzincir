@@ -62,8 +62,8 @@ const server = http.createServer(async (req, res) => {
                 protocol: 'Block-Architect-TR',
                 competition: 'TEKNOFEST 2025/2026',
                 architect: 'Bahattin Yunus Çetin',
-                version: '3.0.0 Masterpiece Enterprise',
-                contractsCount: 11,
+                version: '4.0.0 Grandmaster Reference Architecture',
+                contractsCount: 14,
                 uptime: process.uptime()
             });
         }
@@ -233,6 +233,113 @@ const server = http.createServer(async (req, res) => {
         if (pathname === '/api/v1/security/audit' && method === 'GET') {
             const audit = await sdk.runSecurityAudit();
             return sendJSON(res, 200, audit);
+        }
+
+        // --- Layer-2 Rollup Settlement Engine ---
+        if (pathname === '/api/v1/rollup/batches' && method === 'GET') {
+            const batches = sdk.listRollupBatches();
+            return sendJSON(res, 200, { success: true, count: batches.length, batches });
+        }
+
+        if (pathname === '/api/v1/rollup/commit' && method === 'POST') {
+            const body = await parseBody(req);
+            if (body.batchId === undefined || !body.prevStateRoot || !body.newStateRoot || !body.txListHash || !body.txCount) {
+                return sendJSON(res, 400, { error: 'Fields required: batchId, prevStateRoot, newStateRoot, txListHash, txCount' });
+            }
+            const batch = await sdk.commitRollupBatch(body.batchId, body.prevStateRoot, body.newStateRoot, body.txListHash, body.txCount, body.sequencer);
+            return sendJSON(res, 201, { success: true, batch });
+        }
+
+        if (pathname === '/api/v1/rollup/challenge' && method === 'POST') {
+            const body = await parseBody(req);
+            if (body.batchId === undefined || !body.invalidTxHash || !body.reason) {
+                return sendJSON(res, 400, { error: 'Fields required: batchId, invalidTxHash, reason' });
+            }
+            const batch = await sdk.challengeRollupBatch(body.batchId, body.invalidTxHash, body.reason, body.challenger);
+            return sendJSON(res, 200, { success: true, batch });
+        }
+
+        if (pathname === '/api/v1/rollup/finalize' && method === 'POST') {
+            const body = await parseBody(req);
+            if (body.batchId === undefined) {
+                return sendJSON(res, 400, { error: 'Field required: batchId' });
+            }
+            const batch = await sdk.finalizeRollupBatch(body.batchId);
+            return sendJSON(res, 200, { success: true, batch });
+        }
+
+        // --- Decentralized Storage Registry ---
+        if (pathname === '/api/v1/storage/artifacts' && method === 'GET') {
+            const artifacts = sdk.listStorageArtifacts();
+            return sendJSON(res, 200, { success: true, count: artifacts.length, artifacts });
+        }
+
+        if (pathname === '/api/v1/storage/register' && method === 'POST') {
+            const body = await parseBody(req);
+            if (!body.cid || !body.sha256Checksum || !body.fileSize || !body.artifactType || !body.teamDid) {
+                return sendJSON(res, 400, { error: 'Fields required: cid, sha256Checksum, fileSize, artifactType, teamDid' });
+            }
+            const artifact = await sdk.registerStorageArtifact(body.cid, body.sha256Checksum, body.fileSize, body.artifactType, body.teamDid, body.uploader);
+            return sendJSON(res, 201, { success: true, artifact });
+        }
+
+        if (pathname === '/api/v1/storage/pin' && method === 'POST') {
+            const body = await parseBody(req);
+            if (!body.cid) {
+                return sendJSON(res, 400, { error: 'Field required: cid' });
+            }
+            const result = await sdk.pinStorageArtifact(body.cid, body.pinningNode);
+            return sendJSON(res, 200, { success: true, result });
+        }
+
+        if (pathname === '/api/v1/storage/verify' && method === 'POST') {
+            const body = await parseBody(req);
+            if (!body.cid || !body.computedChecksum) {
+                return sendJSON(res, 400, { error: 'Fields required: cid, computedChecksum' });
+            }
+            const result = await sdk.verifyStorageIntegrity(body.cid, body.computedChecksum);
+            return sendJSON(res, 200, { success: true, result });
+        }
+
+        // --- Multi-Sig Timelock Vault ---
+        if (pathname === '/api/v1/vault/transactions' && method === 'GET') {
+            const txs = sdk.listVaultTransactions();
+            return sendJSON(res, 200, { success: true, count: txs.length, transactions: txs });
+        }
+
+        if (pathname === '/api/v1/vault/submit' && method === 'POST') {
+            const body = await parseBody(req);
+            if (!body.destination || body.value === undefined || !body.purpose) {
+                return sendJSON(res, 400, { error: 'Fields required: destination, value, purpose' });
+            }
+            const result = await sdk.submitVaultTx(body.destination, body.value, body.data || '0x', body.purpose, body.proposer);
+            return sendJSON(res, 201, { success: true, result });
+        }
+
+        if (pathname === '/api/v1/vault/confirm' && method === 'POST') {
+            const body = await parseBody(req);
+            if (body.txIndex === undefined) {
+                return sendJSON(res, 400, { error: 'Field required: txIndex' });
+            }
+            const result = await sdk.confirmVaultTx(body.txIndex, body.signer);
+            return sendJSON(res, 200, { success: true, result });
+        }
+
+        if (pathname === '/api/v1/vault/execute' && method === 'POST') {
+            const body = await parseBody(req);
+            if (body.txIndex === undefined) {
+                return sendJSON(res, 400, { error: 'Field required: txIndex' });
+            }
+            const result = await sdk.executeVaultTx(body.txIndex, body.executor);
+            return sendJSON(res, 200, { success: true, result });
+        }
+
+        // --- Performance & Stress Benchmark ---
+        if (pathname === '/api/v1/benchmark/run' && (method === 'POST' || method === 'GET')) {
+            const body = method === 'POST' ? await parseBody(req) : {};
+            const opsCount = parseInt(body.count || parsedUrl.query.count || 200, 10);
+            const benchmark = await sdk.runBenchmarkSuite(opsCount);
+            return sendJSON(res, 200, { success: true, benchmark });
         }
 
         // Fallback 404

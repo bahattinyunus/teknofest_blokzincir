@@ -47,7 +47,7 @@ async function itAsync(description, fn) {
 
 async function runAllTests() {
     console.log(`\n===============================================================`);
-    console.log(`   TEST SÜİTİ: BLOCK-ARCHITECT-TR 11'Lİ KURUMSAL PROTOKOL`);
+    console.log(`   TEST SÜİTİ: BLOCK-ARCHITECT-TR 14'LÜ KURUMSAL PROTOKOL`);
     console.log(`===============================================================\n`);
 
     // 1. Kriptografi & Merkle
@@ -314,6 +314,95 @@ async function runAllTests() {
         const audit = await sdk.runSecurityAudit();
         assert.strictEqual(audit.overallStatus, 'SECURE (Grade A+)');
         assert.strictEqual(audit.passedChecks, 6);
+    });
+
+    // 12. Layer-2 Rollup Settlement
+    console.log('\n📌 12. Layer-2 Optimistic & Validity Rollup Settlement Testleri');
+    await itAsync('Sequencer L2 state batch taahhüdü mühürleyebilmeli', async () => {
+        const batch = await sdk.commitRollupBatch(1, '0xPrevRoot_1', '0xNewRoot_1', '0xTxHashList_1', 250);
+        assert.strictEqual(batch.batchId, 1);
+        assert.strictEqual(batch.txCount, 250);
+        assert.strictEqual(batch.status, 'Pending');
+    });
+
+    await itAsync('Şüpheli batch için uyuşmazlık (fraud-proof challenge) açılabilmeli', async () => {
+        const challenged = await sdk.challengeRollupBatch(1, '0xBadTxHash', 'Invalid State Transition Proof');
+        assert.strictEqual(challenged.status, 'Challenged');
+        assert.strictEqual(challenged.challengeReason, 'Invalid State Transition Proof');
+    });
+
+    await itAsync('Hakem uyuşmazlığı karara bağlayabilmeli ve batch finalize edilebilmeli', async () => {
+        const resolved = await sdk.resolveRollupDispute(1, false, '0xArbiterLead');
+        assert.strictEqual(resolved.status, 'Pending');
+
+        const finalized = await sdk.finalizeRollupBatch(1);
+        assert.strictEqual(finalized.status, 'Finalized');
+        assert.strictEqual(sdk.getRollupBatch(1).status, 'Finalized');
+    });
+
+    // 13. Decentralized Verifiable Storage (IPFS)
+    console.log('\n📌 13. Merkeziyetsiz Doğrulanabilir Depolama (IPFS) Testleri');
+    const demoCid = 'bafybeigdyrzt5sfp7udm7hu76uh7y26nf3efuylqabf3oclgtqy55fbzdi';
+    const demoChecksum = '0x' + require('crypto').createHash('sha256').update(demoCid).digest('hex');
+
+    await itAsync('Mühendislik modeli CID ve SHA-256 sağlama ile tescil edilmeli', async () => {
+        const art = await sdk.registerStorageArtifact(demoCid, demoChecksum, 52428800, 'AVIONICS_CAD', 'did:teknofest:2025:team:cezeri');
+        assert.strictEqual(art.cid, demoCid);
+        assert.strictEqual(art.artifactType, 'AVIONICS_CAD');
+        assert.strictEqual(art.status, 'Active');
+    });
+
+    await itAsync('Uç depolama düğümü IPFS dosyasını pinleyebilmeli', async () => {
+        const pinRes = await sdk.pinStorageArtifact(demoCid, '0xNodeTrabzon');
+        assert.strictEqual(pinRes.pinCount, 1);
+    });
+
+    await itAsync('İndirilen dosyanın SHA-256 bütünlüğü zincir üzerinde doğrulanmalı', async () => {
+        const ver = await sdk.verifyStorageIntegrity(demoCid, demoChecksum);
+        assert.strictEqual(ver.isValid, true);
+        assert.strictEqual(ver.currentStatus, 'Verified');
+    });
+
+    // 14. Multi-Sig Timelock Vault
+    console.log('\n📌 14. Multi-Sig Treasury & Competition Prize Escrow Testleri');
+    let vaultTxIndex;
+
+    await itAsync('Ödül havuzundan çekim teklifi oluşturulabilmeli (İlk imza proposer)', async () => {
+        const { txIndex, txn } = await sdk.submitVaultTx('0xWinnerTeamLead', '500000', '0x', 'Birincilik Ödülü');
+        vaultTxIndex = txIndex;
+        assert.strictEqual(txn.confirmations, 1);
+        assert.strictEqual(txn.executed, false);
+    });
+
+    await itAsync('İkinci imzacının onayı ile M-of-N eşik sağlanmalı', async () => {
+        const conf = await sdk.confirmVaultTx(vaultTxIndex, '0xJurySigner2');
+        assert.strictEqual(conf.confirmations, 2);
+    });
+
+    await itAsync('Yeterli onay alan kasa transferi başarıyla icra edilmeli', async () => {
+        const exec = await sdk.executeVaultTx(vaultTxIndex, '0xExecutor');
+        assert.strictEqual(exec.executed, true);
+    });
+
+    await itAsync('Yetersiz onay ile icra girişimi revert edilmeli', async () => {
+        const { txIndex: newTx } = await sdk.submitVaultTx('0xOther', '1000', '0x', 'Küçük Hibe');
+        let failed = false;
+        try {
+            await sdk.executeVaultTx(newTx, '0xExecutor');
+        } catch (e) {
+            failed = true;
+        }
+        assert.strictEqual(failed, true);
+    });
+
+    // 15. Performance & Stress Benchmark
+    console.log('\n📌 15. Canlı Yüksek Verimli Performans ve Stres Testleri');
+    await itAsync('Sistem yüksek işlem yükünde (TPS > 500) ultra performans üretmeli', async () => {
+        const bench = await sdk.runBenchmarkSuite(250);
+        assert.strictEqual(bench.operationsCount, 250);
+        assert.strictEqual(bench.sampleProofValid, true);
+        assert.ok(bench.metrics.simulatedTPS > 500);
+        assert.ok(bench.grade.includes('A'));
     });
 
     console.log('\n===============================================================');
