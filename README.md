@@ -1,3 +1,7 @@
+<!-- TEKNOFEST-REPOSITORY-NAME:START -->
+> **Canonical repository:** `teknofest-blokzincir-milli-zincir`
+<!-- TEKNOFEST-REPOSITORY-NAME:END -->
+
 <p align="center">
   <a href="https://www.teknofest.org/">
     <img src="https://img.shields.io/badge/TEKNOFEST_PROJECT-ARAT_DYNAMICS-0B3D91?style=for-the-badge" alt="TEKNOFEST Project by Arat Dynamics" />
@@ -132,8 +136,8 @@ flowchart TD
 
 ### 1. Depoyu Klonlayın
 ```bash
-git clone https://github.com/bahattinyunus/teknofest_blokzincir.git
-cd teknofest_blokzincir
+git clone https://github.com/bahattinyunus/teknofest-blokzincir-milli-zincir.git
+cd teknofest-blokzincir-milli-zincir
 ```
 
 ### 2. Bağımsız Test Süitini Çalıştırın (41/41 Başarılı)
@@ -188,7 +192,7 @@ npm run serve:frontend
 ## 📂 Proje Dizin Yapısı
 
 ```
-teknofest_blokzincir/
+teknofest-blokzincir-milli-zincir/
 ├── .github/workflows/       # GitHub Actions otomatik CI/CD test hattı
 │   └── ci.yml
 ├── contracts/               # EVM Uyumlu 14 Akıllı Sözleşme
